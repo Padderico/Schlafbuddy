@@ -1,0 +1,48 @@
+# Prüfung vor dem Livegang: Modell-Tests und Datenschutz. Nur wenn alles grün ist, wird app/ veröffentlicht.
+# Voraussetzung (einmalig): Settings → Pages → Source: „GitHub Actions“. Secret SCHLAF_NAMEN setzen.
+name: Prüfen und veröffentlichen
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  pruefen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Modell testen
+        run: npm test
+      - name: Datenschutz prüfen
+        env:
+          SCHLAF_NAMEN: ${{ secrets.SCHLAF_NAMEN }}
+        run: node tools/datenschutz.mjs .
+
+  veroeffentlichen:
+    needs: pruefen
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: app
+      - id: deploy
+        uses: actions/deploy-pages@v4

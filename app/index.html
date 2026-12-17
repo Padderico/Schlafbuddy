@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14182b" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f6f3ee" media="(prefers-color-scheme: light)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Schlafbuddy">
+<title>Schlafbuddy</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="moon" aria-hidden="true"></span><span id="titel">Schlafbuddy</span></div>
+  <button id="sync" class="sync" type="button" aria-label="Speicherstand"></button>
+</header>
+<main id="view" tabindex="-1"><p class="muted center pad">Lade …</p></main>
+<nav class="tabs" aria-label="Bereiche">
+  <a href="#/" data-tab="heute">Heute</a>
+  <a href="#/verlauf" data-tab="verlauf">Verlauf</a>
+  <a href="#/muster" data-tab="muster">Gelernt</a>
+  <a href="#/einstellungen" data-tab="einstellungen">Mehr</a>
+</nav>
+<div id="sheet" class="sheet" hidden><div class="sheet-card" role="dialog" aria-modal="true"></div></div>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

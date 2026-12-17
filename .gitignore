@@ -1,0 +1,6 @@
+node_modules/
+# Echte Schlafdaten gehören ausschließlich ins private Daten-Repo.
+schlaf.json
+ereignisse.json
+profil.json
+*.local.*
