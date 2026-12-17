@@ -16,7 +16,7 @@ function dateien(dir) {
 }
 
 for (const p of dateien(process.argv[2] || ".")) {
-  if (/\.(png|jpg|gif|webp|ico)$/i.test(p)) continue;
+  if (/\.(png|jpg|gif|webp|ico|woff2?)$/i.test(p)) continue;
   const text = readFileSync(p, "utf8"), klein = text.toLowerCase();
   for (const n of namen) if (klein.includes(n)) fehler.push(`${p}: enthält einen geschützten Namen`);
   // Echte Daten erkennt man an vielen Ereignissen mit Zeitstempel – Tests erzeugen ihre Daten zur Laufzeit.

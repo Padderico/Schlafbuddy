@@ -1,14 +1,14 @@
 {
   "name": "Schlafbuddy",
   "short_name": "Schlafbuddy",
-  "description": "Schlaf eintragen, Mittags- und Abendschlaf vorhersagen.",
+  "description": "Schlaf eintragen, Mittagsschlaf und Abend vorhersagen, mit Ort und Nachtschlaf.",
   "lang": "de",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#11152a",
-  "theme_color": "#11152a",
+  "background_color": "#111327",
+  "theme_color": "#111327",
   "icons": [
     { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" },
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },

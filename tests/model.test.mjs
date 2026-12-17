@@ -2,7 +2,7 @@
 // Start: node --test tests/
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { merge, buildDays, vorhersage, esbPaare, addDays, fmt } from "../app/model.js";
+import { merge, buildDays, vorhersage, esbPaare, addDays, fmt, dauer, zuletzt, dauerJeOrt } from "../app/model.js";
 
 const hm = (m) => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 let nr = 0;
@@ -115,4 +115,108 @@ test("ESB für die Nacht nach Mitternacht gehört zum Vortag", () => {
   const d = buildDays([ev("auf", "2026-01-01", 420), ev("esb", "2026-01-01", 1450, { fuer: "nacht" }), ev("nacht", "2026-01-01", 1475)]);
   assert.equal(d.length, 1);
   assert.equal(d[0].bedEsb, 1450);
+});
+
+/* ---------- Version 2: Ort, Faktoren, Nachtschlaf ---------- */
+
+// Erfundenes Kind mit Ort: zu Hause schläft es 2 h, im Auto 40 min.
+function kindMitOrt({ tage = 30, start = "2026-03-01", autoAlle = 4 } = {}) {
+  const out = [];
+  for (let i = 0; i < tage; i++) {
+    const d = addDays(start, i), wake = 400 + Math.round(rnd() * 40);
+    const auto = i % autoAlle === 0, nap = 740 + Math.round(rnd() * 20), lang = auto ? 40 : 120;
+    out.push(ev("auf", d, wake), ev("nap", d, nap, { ort: auto ? "auto" : "zuhause" }), ev("napende", d, nap + lang + Math.round(rnd() * 6)), ev("nacht", d, 1180 + Math.round(rnd() * 10)));
+  }
+  return out;
+}
+
+test("Ort: im Auto wird ein kürzerer Mittagsschlaf erwartet als zu Hause", () => {
+  const base = kindMitOrt();
+  const heute = "2026-03-31";
+  const auto = vorhersage(buildDays([...base, ev("auf", heute, 410), ev("nap", heute, 745, { ort: "auto" })]), heute);
+  const daheim = vorhersage(buildDays([...base, ev("auf", heute, 410), ev("nap", heute, 745, { ort: "zuhause" })]), heute);
+  assert.ok(Math.abs(auto.naps[0].ende - (745 + 42)) <= 12, `Auto bis ${fmt(auto.naps[0].ende)}`);
+  assert.ok(Math.abs(daheim.naps[0].ende - (745 + 122)) <= 12, `zu Hause bis ${fmt(daheim.naps[0].ende)}`);
+  assert.equal(auto.naps[0].dauerRegel.quelle, "ort");
+});
+
+test("Ort: unbekannter Ort (Oma & Opa) nimmt die ruhige Gruppe, nicht unterwegs", () => {
+  const heute = "2026-03-31";
+  const v = vorhersage(buildDays([...kindMitOrt(), ev("auf", heute, 410), ev("nap", heute, 745, { ort: "grosseltern" })]), heute);
+  assert.equal(v.naps[0].dauerRegel.quelle, "gruppe");
+  assert.ok(v.naps[0].ende - 745 > 90, `${dauer(v.naps[0].ende - 745)}`);
+});
+
+test("Ort: 'bett' aus dem Import zählt als zu Hause, ohne Ort mit ESB wird zu Hause vermutet", () => {
+  const d = buildDays([ev("auf", "2026-01-01", 420), ev("nap", "2026-01-01", 700, { ort: "bett" }), ev("napende", "2026-01-01", 800),
+    ev("esb", "2026-01-01", 940, { fuer: "nap" }), ev("nap", "2026-01-01", 950), ev("napende", "2026-01-01", 990)])[0];
+  assert.equal(d.naps[0].wo, "zuhause"); assert.equal(d.naps[0].vermutet, false);
+  assert.equal(d.naps[1].wo, "zuhause"); assert.equal(d.naps[1].vermutet, true);
+  assert.equal(d.tagschlaf, 140);
+});
+
+test("Nachtschlaf: vom Einschlafen am Vorabend bis zum Aufwachen", () => {
+  const d = buildDays([ev("nacht", "2026-01-01", 1185), ev("auf", "2026-01-02", 405)]);
+  assert.equal(d[1].vorabend, -255);
+  assert.equal(d[1].nacht, 660);
+  const z = zuletzt(d, "2026-01-02");
+  assert.equal(z.nacht.dauer, 660);
+});
+
+test("Faktor: lernt, dass ein langer Mittagsschlaf das Einschlafen nach hinten schiebt", () => {
+  const out = [];
+  for (let i = 0; i < 30; i++) {
+    const d = addDays("2026-05-01", i), wake = 410 + Math.round(rnd() * 10), lang = 60 + (i * 37) % 100;   // 60–160 min
+    const bed = 1170 + Math.round((lang - 110) * 0.5) + Math.round(rnd() * 4);
+    out.push(ev("auf", d, wake), ev("nap", d, 750), ev("napende", d, 750 + lang), ev("nacht", d, bed));
+  }
+  const heute = "2026-05-31";
+  const kurz = vorhersage(buildDays([...out, ev("auf", heute, 410), ev("nap", heute, 750), ev("napende", heute, 810)]), heute);
+  const lang = vorhersage(buildDays([...out, ev("auf", heute, 410), ev("nap", heute, 750), ev("napende", heute, 910)]), heute);
+  assert.equal(kurz.bett.regel.faktor, "tagschlaf", kurz.bett.regel.varianten.map((v) => `${v.name} ${v.fehler}`).join(", "));
+  assert.ok(lang.bett.zeit - kurz.bett.zeit >= 35, `${fmt(kurz.bett.zeit)} → ${fmt(lang.bett.zeit)}`);
+});
+
+test("Faktor: ohne echten Zusammenhang bleibt es bei der einfachen Regel", () => {
+  const days = buildDays(kind({ art: "uhr" }));
+  const v = vorhersage(days, "2026-01-31");
+  assert.equal(v.naps[0].regel.faktor, null);
+  assert.equal(v.bett.regel.faktor, null);
+});
+
+test("Nach kurzem Schlaf im Auto am Vormittag: Nickerchen am Nachmittag als Möglichkeit", () => {
+  const out = [];
+  for (let i = 0; i < 20; i++) {
+    const d = addDays("2026-07-01", i), auto = i % 3 === 0;
+    out.push(ev("auf", d, 400));
+    if (auto) out.push(ev("nap", d, 640, { ort: "auto" }), ev("napende", d, 680), ev("nap", d, 900, { ort: "kinderwagen" }), ev("napende", d, 940));
+    else out.push(ev("nap", d, 740, { ort: "zuhause" }), ev("napende", d, 860));
+    out.push(ev("nacht", d, 1180));
+  }
+  const heute = "2026-07-21";
+  const v = vorhersage(buildDays([...out, ev("auf", heute, 400), ev("nap", heute, 640, { ort: "auto" }), ev("napende", heute, 680)]), heute);
+  const n = v.naps.find((x) => x.nickerchen);
+  assert.ok(n, "Nickerchen erwartet");
+  assert.ok(Math.abs(n.start - 900) <= 10, fmt(n.start));
+  const daheim = vorhersage(buildDays([...out, ev("auf", heute, 400), ev("nap", heute, 740, { ort: "zuhause" }), ev("napende", heute, 860)]), heute);
+  assert.ok(!daheim.naps.some((x) => x.nickerchen));
+});
+
+test("Eingetragene Mittagsschläfe über die übliche Zahl hinaus werden gezeigt", () => {
+  const heute = "2026-01-31";
+  const v = vorhersage(buildDays([...kind({ art: "uhr" }), ev("auf", heute, 400), ev("nap", heute, 600), ev("napende", heute, 630), ev("nap", heute, 900), ev("napende", heute, 960)]), heute);
+  assert.equal(v.naps.length, 2);
+  assert.ok(v.naps.every((n) => n.istEnde));
+});
+
+test("Nach dem Einschlafen: Aufwachen morgen wird geschätzt", () => {
+  const heute = "2026-01-31";
+  const v = vorhersage(buildDays([...kind({ art: "uhr" }), ev("auf", heute, 400), ev("nap", heute, 750), ev("napende", heute, 860), ev("nacht", heute, 1190)]), heute);
+  assert.ok(v.morgen && v.morgen.nacht > 480 && v.morgen.nacht < 840, JSON.stringify(v.morgen));
+});
+
+test("dauerJeOrt sortiert nach Dauer und zählt vermutete Orte", () => {
+  const days = buildDays(kindMitOrt());
+  const d = dauerJeOrt(days, "2026-03-31");
+  assert.equal(d[0].wo, "zuhause"); assert.equal(d[d.length - 1].wo, "auto");
 });

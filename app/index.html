@@ -3,15 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#14182b" media="(prefers-color-scheme: dark)">
-<meta name="theme-color" content="#f6f3ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#eef0f7">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Schlafbuddy">
 <title>Schlafbuddy</title>
+<script>
+/* Vor dem ersten Bild: abends (und bei dunklem Handy) dunkel, damit es im Kinderzimmer nicht blendet. */
+(function () { try { var w = JSON.parse(localStorage.getItem("schlafbuddy.modus") || '"auto"'), d = new Date(), h = d.getHours() + d.getMinutes() / 60;
+  var n = w === "dunkel" || (w === "auto" && (matchMedia("(prefers-color-scheme: dark)").matches || h >= 19 || h < 6.5));
+  document.documentElement.dataset.modus = n ? "nacht" : "tag"; } catch (e) {} })();
+</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preload" href="fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/atkinson-hyperlegible-next.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
@@ -21,10 +28,10 @@
 </header>
 <main id="view" tabindex="-1"><p class="muted center pad">Lade …</p></main>
 <nav class="tabs" aria-label="Bereiche">
-  <a href="#/" data-tab="heute">Heute</a>
-  <a href="#/verlauf" data-tab="verlauf">Verlauf</a>
-  <a href="#/muster" data-tab="muster">Gelernt</a>
-  <a href="#/einstellungen" data-tab="einstellungen">Mehr</a>
+  <a href="#/" data-tab="heute"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18"/><path d="M6.5 18a5.5 5.5 0 0 1 11 0"/><path d="M12 5.5v2.5M5.3 9.3l1.8 1.5M18.7 9.3l-1.8 1.5"/></svg>Heute</a>
+  <a href="#/verlauf" data-tab="verlauf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h7M15 6h5M4 12h4M12 12h8M4 18h9M17 18h3"/></svg>Verlauf</a>
+  <a href="#/muster" data-tab="muster"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17c3 0 4-9 7.5-9S14 15 17 15s3-4 4-4"/><circle cx="10.5" cy="8" r="1.2"/></svg>Gelernt</a>
+  <a href="#/einstellungen" data-tab="einstellungen"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18.5" cy="12" r="1.4"/></svg>Mehr</a>
 </nav>
 <div id="sheet" class="sheet" hidden><div class="sheet-card" role="dialog" aria-modal="true"></div></div>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>

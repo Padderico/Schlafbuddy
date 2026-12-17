@@ -1,10 +1,10 @@
 /* Schlafbuddy – Service Worker.
    App-Code kommt frisch aus dem Netz; der Speicher auf dem Handy ist nur der Rückfall ohne Netz
    oder bei sehr langsamem WLAN. Die Schlafdaten (api.github.com) laufen nie über diesen Speicher. */
-const VERSION = "schlafbuddy-1";
+const VERSION = "schlafbuddy-2";
 const SCOPE = new URL(self.registration.scope).pathname.split("/")[1] || "";
 const CACHE = `${VERSION}@${SCOPE}`;
-const SHELL = ["./", "index.html", "app.css", "app.js", "model.js", "manifest.webmanifest", "vendor/qrcode.mjs", "icons/icon.svg", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png"];
+const SHELL = ["./", "index.html", "app.css", "app.js", "model.js", "manifest.webmanifest", "vendor/qrcode.mjs", "icons/icon.svg", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "fonts/literata.woff2", "fonts/atkinson-hyperlegible-next.woff2"];
 const SLOW_MS = 4000;
 
 self.addEventListener("install", (e) => {
@@ -39,7 +39,7 @@ self.addEventListener("fetch", (e) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  if (/\/icons\//.test(url.pathname)) { e.respondWith(caches.match(req).then((hit) => hit || fetch(req))); return; }
+  if (/\/(icons|fonts)\//.test(url.pathname)) { e.respondWith(caches.match(req).then((hit) => hit || fetch(req))); return; }
   url.hash = "";
   e.respondWith(networkFirst(url.href, req.mode === "navigate" ? "index.html" : null));
 });
